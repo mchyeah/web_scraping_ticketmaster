@@ -1,0 +1,58 @@
+name: Run Web Scraper
+
+# 1. WHEN: Define the "Trigger"
+on:
+  # This runs on a schedule
+  # This example is 'at 00:00 UTC every day'.
+  schedule:
+    - cron: '0 0 * * *'
+    
+  # This adds a button to the "Actions" tab
+  # so you can run it manually. This is great for testing.
+  workflow_dispatch:
+
+# 2. WHAT: Define the "Jobs"
+jobs:
+  scrape-and-commit:
+    
+    # 3. WHERE: Define the "Runner"
+    runs-on: ubuntu-latest
+
+    # 4. HOW: Define the "Steps"
+    steps:
+      # Step 1: Check out your code from the repository
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Step 2: Set up the Python language
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      # Step 3: Install project dependencies
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Step 4: Run scraper script
+      - name: Run scraper
+        run: |
+          python scraper.py
+
+      # Step 5: Configure Git and commit the new data
+      # This part automatically saves your 'scraped_data.csv' back to GitHub
+      - name: Commit and push if data changed
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git add scraped_data.csv  # <-- IMPORTANT: Change this to your output file
+          
+          # Check if there are any changes to commit
+          if git diff --staged --quiet; then
+            echo "No data changes. Nothing to commit."
+          else
+            git commit -m "Automated data scrape"
+            git push
+          fi
